@@ -85,8 +85,30 @@
           <input id="sens-slider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
           <span id="sens-val">1.0x</span>
         </div>
-        <button id="btn-start" class="btn-primary">[ KLIK UNTUK MULAI ]</button>
+        <div class="btn-row">
+          <button id="btn-start" class="btn-primary">[ KLIK UNTUK MULAI ]</button>
+          <button id="btn-new-game" class="btn-secondary hidden">[ MULAI BARU ]</button>
+        </div>
         <p class="sub-hint">Disarankan pakai desktop &amp; headphone untuk efek suara ambient.</p>
+      </div>
+    </div>
+
+    <!-- Intro Sequence Screen (seperti animasi_judul di fps_game.py) -->
+    <div id="intro-screen" class="modal hidden">
+      <div class="modal-card intro-card">
+        <pre id="intro-logo" class="ascii-art intro-logo">
+  _____ ____   ____    _    ____  _____
+ | ____/ ___| / ___|  / \  |  _ \| ____|
+ |  _| \___ \| |     / _ \ | |_) |  _|
+ | |___ ___) | |___ / ___ \|  __/| |___
+ |_____|____/ \____/_/   \_\_|   |_____|
+        R O O M   -   P U Z Z L E
+        </pre>
+        <div id="intro-text" class="intro-text"></div>
+        <div class="btn-row">
+          <button id="btn-intro-continue" class="btn-primary hidden">[ MASUK KE KAMAR 1 ]</button>
+          <button id="btn-intro-skip" class="btn-secondary">[ LEWATI ]</button>
+        </div>
       </div>
     </div>
 
@@ -103,6 +125,7 @@
         <div class="btn-row">
           <button id="btn-resume" class="btn-primary">[ LANJUTKAN ]</button>
           <button id="btn-restart" class="btn-secondary">[ ULANGI GAME ]</button>
+          <button id="btn-to-menu" class="btn-secondary">[ KEMBALI KE MENU ]</button>
         </div>
       </div>
     </div>

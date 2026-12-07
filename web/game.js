@@ -422,6 +422,13 @@
       this.elMsg = document.getElementById("hud-message");
 
       this.elTitle = document.getElementById("title-screen");
+      this.elIntro = document.getElementById("intro-screen");
+      this.elIntroLogo = document.getElementById("intro-logo");
+      this.elIntroText = document.getElementById("intro-text");
+      this.elBtnStart = document.getElementById("btn-start");
+      this.elBtnNewGame = document.getElementById("btn-new-game");
+      this.elBtnIntroContinue = document.getElementById("btn-intro-continue");
+      this.elBtnIntroSkip = document.getElementById("btn-intro-skip");
       this.elPause = document.getElementById("pause-screen");
       this.elInfo = document.getElementById("info-modal");
       this.elInfoTitle = document.getElementById("info-title");
@@ -435,7 +442,9 @@
 
       this.sensitivity = 1.0;
       this.keys = new Set();
-      this.activeModal = "title"; // 'title' | 'pause' | 'info' | 'keypad' | 'win' | null
+      this.activeModal = "title"; // 'title' | 'intro' | 'pause' | 'info' | 'keypad' | 'win' | null
+      this.hasStarted = false;
+      this.introTimers = [];
       this.keypadCode = "";
 
       // Canvas grid metrics
@@ -477,9 +486,10 @@
 
       this.flashlight = true;
       this.minimap = true;
-      this.startTime = performance.now();
       this.elapsedSec = 0;
+      this.hasStarted = false;
       this.won = false;
+      this.updateTitleButtons();
 
       this.msgText = "";
       this.msgUntil = 0;
@@ -675,9 +685,78 @@
     }
 
     // ---------- MODALS & UI ----------
+    updateTitleButtons() {
+      if (this.hasStarted && !this.won) {
+        this.elBtnStart.textContent = "[ LANJUTKAN GAME ]";
+        this.elBtnNewGame.classList.remove("hidden");
+      } else {
+        this.elBtnStart.textContent = "[ KLIK UNTUK MULAI ]";
+        this.elBtnNewGame.classList.add("hidden");
+      }
+    }
+
+    clearIntroTimers() {
+      for (const id of this.introTimers) clearTimeout(id);
+      this.introTimers = [];
+    }
+
+    playIntro() {
+      this.sound.init();
+      this.clearIntroTimers();
+      this.setModal("intro");
+      this.elIntroText.innerHTML = `<span class="intro-cursor"></span>`;
+      this.elBtnIntroContinue.classList.add("hidden");
+      this.elBtnIntroSkip.classList.remove("hidden");
+
+      // Fase 1: Logo ASCII berkedip merah & kuning (seperti animasi_judul di fps_game.py)
+      for (let i = 0; i < 6; i++) {
+        this.introTimers.push(
+          setTimeout(() => {
+            this.elIntroLogo.classList.toggle("blink-red", i % 2 === 0);
+            this.elIntroLogo.classList.toggle("blink-gold", i % 2 === 1);
+            this.sound.tone(i % 2 === 0 ? 180 : 220, 0.04, "square", 0.025);
+          }, i * 230)
+        );
+      }
+
+      // Fase 2: Efek mesin tik
+      const fullText =
+        "Anda terbangun di sebuah kamar...\n" +
+        "Pintu rumah terkunci rapat dari luar.\n" +
+        "Nyalakan senter, cari petunjuk, dan temukan jalan keluar.";
+      const startDelay = 6 * 230 + 180;
+      let shown = "";
+
+      for (let idx = 0; idx < fullText.length; idx++) {
+        this.introTimers.push(
+          setTimeout(() => {
+            shown += fullText[idx];
+            this.elIntroText.innerHTML = `${shown}<span class="intro-cursor"></span>`;
+            if (fullText[idx] !== " " && fullText[idx] !== "\n" && idx % 2 === 0) {
+              this.sound.tone(520 + Math.random() * 140, 0.018, "square", 0.015);
+            }
+            if (idx === fullText.length - 1) {
+              this.elBtnIntroContinue.classList.remove("hidden");
+              this.elBtnIntroSkip.classList.add("hidden");
+            }
+          }, startDelay + idx * 32)
+        );
+      }
+    }
+
+    finishIntroAndStart() {
+      this.clearIntroTimers();
+      this.hasStarted = true;
+      this.yaw = Math.PI;
+      this.pitch = 0;
+      this.updateTitleButtons();
+      this.lockAndPlay();
+    }
+
     setModal(name) {
       this.activeModal = name;
       this.elTitle.classList.toggle("hidden", name !== "title");
+      this.elIntro.classList.toggle("hidden", name !== "intro");
       this.elPause.classList.toggle("hidden", name !== "pause");
       this.elInfo.classList.toggle("hidden", name !== "info");
       this.elKeypad.classList.toggle("hidden", name !== "keypad");
@@ -849,20 +928,31 @@
       document.getElementById("pause-sens").addEventListener("input", (e) => syncSens(e.target.value));
 
       // Buttons
-      document.getElementById("btn-start").addEventListener("click", () => {
-        this.yaw = Math.PI;
-        this.pitch = 0;
-        this.startTime = performance.now();
-        this.lockAndPlay();
+      this.elBtnStart.addEventListener("click", () => {
+        if (this.hasStarted && !this.won) {
+          this.lockAndPlay();
+        } else {
+          this.playIntro();
+        }
       });
+      this.elBtnNewGame.addEventListener("click", () => {
+        this.resetGame();
+        this.playIntro();
+      });
+      this.elBtnIntroContinue.addEventListener("click", () => this.finishIntroAndStart());
+      this.elBtnIntroSkip.addEventListener("click", () => this.finishIntroAndStart());
       document.getElementById("btn-resume").addEventListener("click", () => this.lockAndPlay());
       document.getElementById("btn-restart").addEventListener("click", () => {
         this.resetGame();
-        this.lockAndPlay();
+        this.playIntro();
+      });
+      document.getElementById("btn-to-menu").addEventListener("click", () => {
+        this.updateTitleButtons();
+        this.setModal("title");
       });
       document.getElementById("btn-play-again").addEventListener("click", () => {
         this.resetGame();
-        this.lockAndPlay();
+        this.playIntro();
       });
       document.getElementById("btn-close-info").addEventListener("click", () => this.lockAndPlay());
       document.getElementById("btn-keypad-cancel").addEventListener("click", () => this.lockAndPlay());
@@ -916,6 +1006,14 @@
             this.elKeypadDisplay.textContent = this.keypadCode.padEnd(6, "-");
           } else if (e.key === "Enter") this.submitKeypad();
           else if (e.key === "Escape") this.lockAndPlay();
+          return;
+        }
+
+        if (this.activeModal === "intro") {
+          if (code === "Enter" || code === "Space" || code === "Escape") {
+            e.preventDefault();
+            this.finishIntroAndStart();
+          }
           return;
         }
 
@@ -974,14 +1072,14 @@
 
     // ---------- UPDATE LOOP ----------
     update(dt, now) {
-      if (this.activeModal === "title") {
-        // Live slow camera pan behind title screen
+      if (this.activeModal === "title" || this.activeModal === "intro") {
+        // Live slow camera pan behind title/intro screen
         this.yaw = Math.PI + Math.sin(now * 0.00035) * 0.45;
         return;
       }
       if (this.activeModal !== null) return;
 
-      this.elapsedSec = (now - this.startTime) / 1000;
+      this.elapsedSec += dt;
       const m = String(Math.floor(this.elapsedSec / 60)).padStart(2, "0");
       const s = String(Math.floor(this.elapsedSec % 60)).padStart(2, "0");
       this.elTimer.textContent = `${m}:${s}`;
