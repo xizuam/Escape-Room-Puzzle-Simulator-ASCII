@@ -1,0 +1,440 @@
+:root {
+  --bg: #04080b;
+  --panel: rgba(6, 13, 18, 0.92);
+  --border: #1e3b4a;
+  --text: #b7dce8;
+  --dim: #537887;
+  --accent: #6ce5ff;
+  --gold: #ffd166;
+  --green: #4dff9e;
+  --red: #ff595e;
+  --font: 'Cascadia Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+
+#viewport {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+#screen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+}
+
+/* Subtle CRT scanlines + vignette inspired by HALDANE-4 */
+#crt-overlay {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.22) 3px
+    ),
+    radial-gradient(
+      ellipse at center,
+      rgba(0, 0, 0, 0) 55%,
+      rgba(0, 0, 0, 0.72) 100%
+    );
+  z-index: 2;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* HUD */
+#hud-top {
+  pointer-events: none;
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  z-index: 5;
+  text-shadow: 0 0 8px rgba(108, 229, 255, 0.45);
+}
+
+.hud-block {
+  display: flex;
+  flex-direction: column;
+  background: rgba(4, 10, 14, 0.65);
+  border: 1px solid rgba(30, 59, 74, 0.75);
+  padding: 4px 10px;
+}
+
+.hud-label {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: var(--dim);
+}
+
+.hud-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.hud-value.accent { color: var(--accent); }
+.hud-value.gold { color: var(--gold); }
+.hud-value.off { color: var(--red); }
+
+#crosshair {
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 18px;
+  color: rgba(108, 229, 255, 0.75);
+  text-shadow: 0 0 6px rgba(108, 229, 255, 0.8);
+  z-index: 5;
+}
+
+#interact-prompt {
+  pointer-events: none;
+  position: absolute;
+  top: calc(50% + 26px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(4, 12, 16, 0.88);
+  border: 1px solid var(--green);
+  color: var(--green);
+  padding: 5px 14px;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  text-shadow: 0 0 8px rgba(77, 255, 158, 0.5);
+  z-index: 5;
+  white-space: nowrap;
+}
+
+#hud-bottom {
+  pointer-events: none;
+  position: absolute;
+  bottom: 10px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 5;
+}
+
+#hud-message {
+  min-height: 22px;
+  font-size: 13px;
+  color: var(--gold);
+  text-shadow: 0 0 8px rgba(255, 209, 102, 0.45);
+  background: rgba(4, 10, 14, 0.55);
+  padding: 4px 10px;
+  border-left: 2px solid var(--accent);
+  max-width: 780px;
+}
+
+#hud-message:empty {
+  display: none;
+}
+
+#hud-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--dim);
+  background: rgba(4, 10, 14, 0.6);
+  padding: 4px 10px;
+  border: 1px solid rgba(30, 59, 74, 0.5);
+}
+
+#hud-controls b {
+  color: var(--text);
+}
+
+/* Modals */
+.modal {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 6, 9, 0.84);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  backdrop-filter: blur(2px);
+}
+
+.modal-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(108, 229, 255, 0.05);
+  padding: 26px 32px;
+  max-width: 680px;
+  width: 92%;
+  text-align: center;
+}
+
+.ascii-art {
+  font-size: clamp(8px, 1.45vw, 13px);
+  line-height: 1.15;
+  color: var(--accent);
+  text-shadow: 0 0 12px rgba(108, 229, 255, 0.55);
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+
+.win-art {
+  color: var(--green);
+  text-shadow: 0 0 14px rgba(77, 255, 158, 0.65);
+}
+
+.story-line {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text);
+  margin-bottom: 18px;
+}
+
+.controls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  text-align: left;
+  font-size: 12px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border: 1px solid rgba(30, 59, 74, 0.7);
+  background: rgba(2, 7, 10, 0.6);
+}
+
+kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  color: var(--accent);
+  background: rgba(108, 229, 255, 0.08);
+  font-family: var(--font);
+  font-size: 11px;
+  margin-right: 2px;
+}
+
+.sensitivity-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--dim);
+  margin-bottom: 18px;
+}
+
+.sensitivity-row input[type="range"] {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.btn-row {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.btn-primary, .btn-secondary, .btn-close {
+  font-family: var(--font);
+  font-size: 13px;
+  letter-spacing: 1px;
+  padding: 10px 20px;
+  cursor: pointer;
+  border: 1px solid var(--accent);
+  background: rgba(108, 229, 255, 0.12);
+  color: var(--accent);
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.btn-primary:hover {
+  background: rgba(108, 229, 255, 0.28);
+  box-shadow: 0 0 14px rgba(108, 229, 255, 0.4);
+}
+
+.btn-secondary {
+  border-color: var(--border);
+  background: rgba(30, 59, 74, 0.25);
+  color: var(--text);
+}
+
+.btn-secondary:hover {
+  background: rgba(30, 59, 74, 0.5);
+}
+
+.btn-close {
+  padding: 4px 10px;
+  font-size: 12px;
+  border-color: var(--border);
+  color: var(--dim);
+  background: transparent;
+}
+
+.btn-close:hover {
+  color: var(--red);
+  border-color: var(--red);
+}
+
+.sub-hint {
+  font-size: 11px;
+  color: var(--dim);
+  margin-top: 12px;
+}
+
+/* Info Drawer */
+.info-card {
+  text-align: left;
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.info-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+
+.info-header h2 {
+  font-size: 15px;
+  color: var(--accent);
+  letter-spacing: 1px;
+}
+
+.info-body {
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-y: auto;
+  max-height: 58vh;
+  padding-right: 4px;
+}
+
+.info-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.info-item {
+  padding: 8px 10px;
+  border: 1px solid rgba(30, 59, 74, 0.65);
+  background: rgba(2, 7, 10, 0.55);
+}
+
+.info-item b {
+  color: var(--gold);
+}
+
+.bfs-btn {
+  display: inline-block;
+  margin: 4px 6px 4px 0;
+  padding: 6px 12px;
+  font-family: var(--font);
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: rgba(108, 229, 255, 0.08);
+  color: var(--text);
+}
+
+.bfs-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.bfs-result {
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid var(--green);
+  color: var(--green);
+  background: rgba(77, 255, 158, 0.06);
+}
+
+/* Keypad */
+.keypad-card {
+  max-width: 360px;
+}
+
+.keypad-card h2 {
+  font-size: 15px;
+  color: var(--green);
+  letter-spacing: 1px;
+}
+
+.keypad-display {
+  margin: 14px auto;
+  padding: 12px;
+  font-size: 26px;
+  letter-spacing: 10px;
+  background: #020608;
+  border: 1px solid var(--green);
+  color: var(--green);
+  text-shadow: 0 0 10px rgba(77, 255, 158, 0.65);
+}
+
+.keypad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.kp-btn {
+  font-family: var(--font);
+  font-size: 16px;
+  padding: 12px 0;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: rgba(10, 22, 30, 0.85);
+  color: var(--text);
+}
+
+.kp-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(108, 229, 255, 0.14);
+}
+
+.kp-action { color: var(--red); }
+.kp-enter { color: var(--green); border-color: var(--green); }
+
+#win-journal {
+  text-align: left;
+  max-height: 30vh;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  padding: 10px;
+  background: rgba(2, 6, 9, 0.7);
+}
